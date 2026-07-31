@@ -1,0 +1,56 @@
+<?php
+get_header();
+$options = standard_school_options();
+$value = static function (string $key, string $fallback = '') use ($options): string {
+    $item = $options[$key] ?? $fallback;
+    return is_scalar($item) ? trim((string) $item) : $fallback;
+};
+$image = static function (string $key, string $size = 'large') use ($value): string {
+    $id = absint($value($key));
+    return $id ? (string) wp_get_attachment_image_url($id, $size) : '';
+};
+$page_url = static function (string $key, string $fallback = '#') use ($value): string {
+    $id = absint($value($key));
+    $url = $id ? get_permalink($id) : '';
+    return is_string($url) && $url !== '' ? $url : $fallback;
+};
+$slides = standard_school_posts('slide', 8);
+$slide_posts = $slides->posts;
+$hero_fallback = $slide_posts ? (string) get_the_post_thumbnail_url($slide_posts[0], 'full') : '';
+?>
+<section class="home-hero">
+<div class="wrap hero-layout">
+<div class="hero-copy"><p class="section-kicker">Comunidad educativa de Temuco</p><h1>Bienvenidos a<br><strong>Escuela Standard Temuco</strong></h1><p><?php echo esc_html($value('accesos_directos_0_paginas_0_intro', 'Educación inclusiva, abierta y comprometida con el desarrollo integral de sus estudiantes.')); ?></p><a class="button button-primary" href="<?php echo esc_url(home_url('/quienes-somos/')); ?>">Conoce más <span>›</span></a></div>
+<div class="hero-visual" data-slider><div class="hero-shape"></div><div class="hero-slider">
+<?php if ($slide_posts) : foreach ($slide_posts as $index => $slide) : $slide_image = (string) get_the_post_thumbnail_url($slide, 'full'); ?>
+<article id="post-<?php echo esc_attr((string) $slide->ID); ?>" <?php post_class('hero-slide', $slide->ID); ?> data-standard-post-id="<?php echo esc_attr((string) $slide->ID); ?>" data-standard-post-type="slide" data-slide <?php echo $index ? 'hidden' : ''; ?>><?php if ($slide_image) : ?><img src="<?php echo esc_url($slide_image); ?>" alt=""><?php else : ?><div class="media-placeholder"><span>▧</span><b>Imagen pendiente</b></div><?php endif; ?><div class="hero-caption"><small>Escuela Standard</small><h2><?php echo esc_html(get_the_title($slide) ?: 'Información institucional'); ?></h2><p><?php echo esc_html(wp_trim_words(wp_strip_all_tags($slide->post_content), 18)); ?></p></div></article>
+<?php endforeach; else : ?><article class="hero-slide" data-slide><div class="media-placeholder"><span>ST</span><b>Escuela Standard Temuco</b></div></article><?php endif; ?>
+<button class="slider-arrow prev" type="button" data-slide-prev aria-label="Anterior">‹</button><button class="slider-arrow next" type="button" data-slide-next aria-label="Siguiente">›</button></div>
+<div class="slider-dots" aria-label="Seleccionar diapositiva"><?php foreach ($slide_posts as $index => $slide) : ?><button type="button" data-slide-dot aria-label="Diapositiva <?php echo esc_attr((string) ($index + 1)); ?>"></button><?php endforeach; ?></div></div>
+</div></section>
+
+<section class="home-section feature-section"><div class="wrap feature-layout"><div class="feature-cards">
+<?php for ($i = 0; $i < 3; $i++) : $prefix = "accesos_directos_2_paginas_{$i}_"; $card_page_id = absint($value($prefix . 'pagina')); $card_image = $image($prefix . 'imagen', 'medium_large'); ?>
+<a class="feature-card" <?php if ($card_page_id) : ?>data-standard-post-id="<?php echo esc_attr((string) $card_page_id); ?>" data-standard-post-type="page"<?php endif; ?> href="<?php echo esc_url($page_url($prefix . 'pagina')); ?>"><?php if ($card_image) : ?><img src="<?php echo esc_url($card_image); ?>" alt=""><?php else : ?><div class="media-placeholder compact"><span>▧</span><b>Imagen pendiente</b></div><?php endif; ?><span class="feature-icon" aria-hidden="true"><?php echo esc_html(array('♟', '▦', '✎')[$i]); ?></span><div><h2><?php echo esc_html($value($prefix . 'titulo')); ?></h2><p><?php echo esc_html($value($prefix . 'intro')); ?></p></div></a>
+<?php endfor; ?></div>
+<aside class="community-callout"><span class="outline-icon">▤</span><p>Información</p><h2>Importante para<br><strong>la comunidad escolar</strong></h2><p>Noticias, comunicados, actividades y documentos oficiales en un solo lugar.</p><a class="button button-primary" href="<?php echo esc_url(home_url('/comunicados/')); ?>">Conoce más <span>›</span></a></aside></div></section>
+
+<section class="home-section tour-section"><div class="wrap"><h2 class="center-title">¡Conoce nuestra escuela y su <em>comunidad!</em></h2><a class="tour-card" href="<?php echo esc_url(get_post_type_archive_link('galerias')); ?>"><?php if ($hero_fallback) : ?><img src="<?php echo esc_url($hero_fallback); ?>" alt="Escuela Standard Temuco"><?php else : ?><div class="media-placeholder"><span>▧</span><b>Imagen institucional pendiente</b></div><?php endif; ?><span class="tour-overlay"><b>Standard</b><strong>Temuco</strong><small>Explorar galerías ›</small></span><span class="tour-action">▶</span></a></div></section>
+
+<section class="news-showcase" data-scroll-group><div class="wrap"><div class="showcase-heading"><a href="<?php echo esc_url(home_url('/noticias/')); ?>">Ver todas las <strong>Noticias</strong></a><div><p class="section-kicker">Actualidad escolar</p><h2>Escuela Standard al día</h2></div><span class="scroll-actions"><button type="button" data-scroll-prev aria-label="Noticias anteriores">‹</button><button type="button" data-scroll-next aria-label="Noticias siguientes">›</button></span></div>
+<div class="news-track" data-scroll-track><?php $news = standard_school_posts('post', 9); if ($news->have_posts()) : while ($news->have_posts()) : $news->the_post(); ?><article id="post-<?php the_ID(); ?>" <?php post_class('modern-news-card'); ?> data-standard-post-type="post"><a href="<?php the_permalink(); ?>"><div class="modern-news-media"><?php if (has_post_thumbnail()) : the_post_thumbnail('medium_large'); else : ?><div class="media-placeholder compact"><span>▧</span><b>Imagen pendiente</b></div><?php endif; ?><span><?php the_title(); ?></span></div><div class="modern-news-copy"><small>NOTICIA · <?php echo esc_html(get_the_date('d.m.Y')); ?></small><h3><?php the_title(); ?></h3><p><?php echo esc_html(wp_trim_words(get_the_excerpt(), 15)); ?></p></div></a></article><?php endwhile; endif; wp_reset_postdata(); ?></div></div></section>
+
+<section class="home-section institution-section"><div class="wrap"><div class="institution-intro"><span class="outline-icon">▱</span><p class="section-kicker">Nuestra identidad</p><h2>Escuela Standard de Temuco<br><strong>Educación, inclusión y comunidad</strong></h2><?php $about = get_page_by_path('quienes-somos'); ?><p><?php echo esc_html($about instanceof WP_Post ? wp_trim_words(wp_strip_all_tags($about->post_content), 55) : $value('accesos_directos_0_paginas_2_intro')); ?></p></div>
+<div class="institution-grid"><div><h3>Información institucional</h3><p>Conoce nuestro proyecto educativo, la organización y las personas que forman la comunidad escolar.</p><a class="text-link" href="<?php echo esc_url(home_url('/quienes-somos/')); ?>">Conocer la escuela ›</a></div><div class="institution-image"><?php $institution_image = $image('accesos_directos_0_paginas_1_imagen', 'large'); if ($institution_image) : ?><img src="<?php echo esc_url($institution_image); ?>" alt="Comunidad educativa"><?php else : ?><div class="media-placeholder"><span>▧</span><b>Imagen pendiente</b></div><?php endif; ?></div><div class="institution-links">
+<?php $identity_links = array(array('Propuesta Educativa', 'propuesta-educativa', '✦'), array('Cuerpo Docente', 'planta-2', '♟'), array('Misión y Visión', 'mision-y-vision', '◎'), array('Convivencia Educativa', 'convivencia-escolar', '♥')); foreach ($identity_links as $item) : ?><a href="<?php echo esc_url(home_url('/' . $item[1] . '/')); ?>"><span><?php echo esc_html($item[2]); ?></span><small><?php echo esc_html($item[0]); ?></small></a><?php endforeach; ?></div></div></div></section>
+
+<section class="home-section student-section"><div class="wrap"><div class="section-title"><p class="section-kicker">Recursos escolares</p><h2>Información al Estudiante</h2></div><div class="student-grid">
+<?php for ($i = 0; $i < 4; $i++) : $prefix = "accesos_directos_1_paginas_{$i}_"; $student_page_id = absint($value($prefix . 'pagina')); ?><a class="student-card" <?php if ($student_page_id) : ?>data-standard-post-id="<?php echo esc_attr((string) $student_page_id); ?>" data-standard-post-type="page"<?php endif; ?> href="<?php echo esc_url($page_url($prefix . 'pagina')); ?>"><div class="student-card-media"><div class="media-placeholder compact"><span><?php echo esc_html(array('✦', '▤', '✚', '♟')[$i]); ?></span></div><span class="feature-icon"><?php echo esc_html(array('✦', '▤', '✚', '♟')[$i]); ?></span></div><div><h3><?php echo esc_html($value($prefix . 'titulo')); ?></h3><p><?php echo esc_html($value($prefix . 'intro')); ?></p></div></a><?php endfor; ?></div></div></section>
+
+<section class="home-section agenda-section"><div class="wrap agenda-grid"><div><div class="section-title align-left"><p class="section-kicker">Agenda escolar</p><h2>Próximos eventos</h2></div><div class="event-list"><?php $events = standard_school_posts('eventos', 4); if ($events->have_posts()) : while ($events->have_posts()) : $events->the_post(); $date = (string) get_post_meta(get_the_ID(), 'fecha', true); $timestamp = $date ? strtotime($date) : get_post_time('U'); ?><a data-standard-post-id="<?php the_ID(); ?>" data-standard-post-type="eventos" href="<?php the_permalink(); ?>"><time><b><?php echo esc_html(wp_date('d', $timestamp)); ?></b><?php echo esc_html(strtoupper(wp_date('M', $timestamp))); ?></time><span><strong><?php the_title(); ?></strong><small>Ver actividad ›</small></span></a><?php endwhile; endif; wp_reset_postdata(); ?></div></div>
+<div><div class="section-title align-left"><p class="section-kicker">Vida escolar</p><h2>Galerías</h2></div><div class="gallery-links"><?php $galleries = standard_school_posts('galerias', 3); if ($galleries->have_posts()) : while ($galleries->have_posts()) : $galleries->the_post(); ?><a data-standard-post-id="<?php the_ID(); ?>" data-standard-post-type="galerias" href="<?php the_permalink(); ?>"><span>▧</span><strong><?php the_title(); ?></strong><small>Ver galería ›</small></a><?php endwhile; endif; wp_reset_postdata(); ?></div></div></div></section>
+
+<section class="contact-cta"><div class="wrap"><div><small>Comunidad Escuela Standard</small><h2>¿Necesitas información de matrícula o atención escolar?</h2></div><a class="button button-outline" href="<?php echo esc_url(home_url('/contacto/')); ?>">Contáctanos <span>›</span></a></div></section>
+
+<section class="home-section interest-section"><div class="wrap"><h2>Sitios de interés de <strong>Escuela Standard Temuco</strong></h2><div class="interest-row"><?php for ($i = 0; $i < 9; $i++) : $url = $value("sitios_de_interes_{$i}_url"); $site_image = $image("sitios_de_interes_{$i}_imagen", 'medium'); if (! $url || ! $site_image) { continue; } ?><a href="<?php echo esc_url($url); ?>" target="_blank" rel="noopener"><img src="<?php echo esc_url($site_image); ?>" alt="Sitio educativo"></a><?php endfor; ?></div></div></section>
+<?php get_footer(); ?>
