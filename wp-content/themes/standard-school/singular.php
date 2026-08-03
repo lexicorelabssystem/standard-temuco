@@ -2,6 +2,7 @@
 get_header();
 ?>
 <section class="site-main wrap">
+<nav class="page-quick-nav" aria-label="Navegación rápida"><button type="button" data-page-back title="Atrás">&larr;</button><button type="button" data-page-forward title="Adelante">&rarr;</button><button type="button" data-page-top title="Subir">&uarr;</button><button type="button" data-page-bottom title="Bajar">&darr;</button></nav>
 <?php while (have_posts()) : the_post();
     $postId = get_the_ID();
     $raw = (string) get_post_field('post_content', $postId);
@@ -13,7 +14,7 @@ get_header();
     $menuChildren = standard_school_menu_children($postId);
 ?>
 <article id="post-<?php the_ID(); ?>" <?php post_class('entry entry-wide'); ?>>
-<header><p class="eyebrow"><?php echo esc_html($object ? $object->labels->singular_name : 'Escuela Standard'); ?></p><h1><?php the_title(); ?></h1><?php if ('post' === get_post_type()) : ?><time datetime="<?php echo esc_attr(get_the_date('c')); ?>"><?php echo esc_html(get_the_date()); ?></time><?php endif; ?></header>
+<header><?php if ('page' !== get_post_type()) : ?><p class="eyebrow"><?php echo esc_html($object ? $object->labels->singular_name : 'Escuela Standard'); ?></p><?php endif; ?><h1><?php the_title(); ?></h1><?php if ('post' === get_post_type()) : ?><time datetime="<?php echo esc_attr(get_the_date('c')); ?>"><?php echo esc_html(get_the_date()); ?></time><?php endif; ?></header>
 <?php if (has_post_thumbnail()) : ?><div class="entry-media"><?php the_post_thumbnail('large'); ?></div><?php endif; ?>
 <div class="entry-content">
 <?php if ($hasDisplayContent) : ?>
