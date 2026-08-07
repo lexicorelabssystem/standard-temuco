@@ -4,7 +4,7 @@
 <body <?php body_class(); ?>><?php wp_body_open(); ?><a class="skip-link" href="#contenido">Saltar al contenido</a>
 <header class="site-header">
 <div class="utility-bar"><div class="wrap utility-inner">
-<div class="utility-social"><?php foreach (standard_school_social_links() as $social) : ?><a href="<?php echo esc_url($social['url']); ?>" target="_blank" rel="noopener" aria-label="<?php echo esc_attr($social['name']); ?>"><?php echo esc_html(mb_substr($social['name'], 0, 1)); ?></a><?php endforeach; ?></div>
+<div class="utility-social"><?php foreach (standard_school_social_links() as $social) : ?><a href="<?php echo esc_url($social['url']); ?>" target="_blank" rel="noopener" aria-label="<?php echo esc_attr($social['name']); ?>"><?php echo standard_school_social_icon($social['name']); ?></a><?php endforeach; ?></div>
 <div class="utility-links">
 <a href="tel:<?php echo esc_attr(preg_replace('/[^0-9+]/', '', standard_school_option('telefono', '+56 45 2 210153'))); ?>"><span>☎</span><small>Contáctanos<strong><?php echo esc_html(standard_school_option('telefono', '+56 45 2 210153')); ?></strong></small></a>
 <a href="mailto:<?php echo esc_attr(standard_school_option('email', 'standard@temuco.cl')); ?>"><span>✉</span><small>Correo institucional<strong><?php echo esc_html(standard_school_option('email', 'standard@temuco.cl')); ?></strong></small></a>
