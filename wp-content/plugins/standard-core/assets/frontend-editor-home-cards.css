@@ -1,0 +1,26 @@
+.standard-add-home-card {
+    display: flex;
+    min-height: 250px;
+    align-items: center;
+    justify-content: center;
+    gap: .65rem;
+    border: 3px dashed #78aeda;
+    border-radius: 20px;
+    color: #075aa8;
+    background: #f4f9fd;
+    font: 800 16px/1.2 system-ui, sans-serif;
+    cursor: pointer;
+    order: 999;
+}
+.student-card[data-standard-remove-mode=extra-card] { order: 10; }
+.standard-add-home-card span {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    color: #fff;
+    background: #075aa8;
+    font-size: 32px;
+}
+.standard-add-home-card:hover { border-color: #075aa8; background: #eaf5fd; }

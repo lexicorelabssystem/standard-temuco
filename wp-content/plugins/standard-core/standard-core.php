@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Standard Core
  * Description: Tipos de contenido, configuración institucional e importación segura para Escuela Standard.
- * Version: 1.5.2
+ * Version: 1.5.3
  * Requires at least: 7.0
  * Requires PHP: 8.1
  * Author: Escuela Standard
@@ -16,7 +16,7 @@ if (! defined('ABSPATH')) {
     exit;
 }
 
-define('STANDARD_CORE_VERSION', '1.5.2');
+define('STANDARD_CORE_VERSION', '1.5.3');
 define('STANDARD_CORE_FILE', __FILE__);
 define('STANDARD_CORE_DIR', plugin_dir_path(__FILE__));
 
