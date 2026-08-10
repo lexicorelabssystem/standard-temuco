@@ -28,22 +28,28 @@ final class InstitutionalFields
      */
     public static function sanitize($input): array
     {
+        $existing = get_option(self::OPTION, array());
+        if (! is_array($existing)) $existing = array();
         if (! is_array($input) || ! current_user_can('manage_options')) {
-            return array();
+            return $existing;
         }
 
         $allowed = array(
             'logo', 'logo_footer', 'logo_temuco', 'favico', 'frase_header', 'frase_footer',
             'direccion_header', 'direccion_footer', 'telefonos_header', 'telefonos_footer',
             'emails_header', 'emails_footer', 'direccion_daem_footer', 'telefonos_daem_footer',
-            'emails_daem_footer', 'redes_sociales', 'mapa', 'menu_lateral', 'enlaces_rapidos',
+            'emails_daem_footer', 'telefonos_contacto', 'emails_contacto', 'redes_sociales', 'mapa', 'menu_lateral', 'enlaces_rapidos',
             'accesos_directos', 'sitios_de_interes', 'categorias_noticias_inicio',
         );
-        $clean   = array();
+        $clean   = $existing;
 
-        foreach ($allowed as $key) {
-            if (isset($input[$key]) && is_scalar($input[$key])) {
-                $clean[$key] = wp_kses_post((string) $input[$key]);
+        foreach ($input as $key => $value) {
+            if (! is_string($key) || ! is_scalar($value)) continue;
+            foreach ($allowed as $root) {
+                if ($key === $root || str_starts_with($key, $root . '_')) {
+                    $clean[$key] = wp_kses_post((string) $value);
+                    break;
+                }
             }
         }
 

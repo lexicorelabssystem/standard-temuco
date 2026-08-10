@@ -13,6 +13,9 @@ final class FrontendEditor
         add_action('wp_body_open', array(self::class, 'renderToolbar'));
         add_action('wp_ajax_standard_frontend_thumbnail', array(self::class, 'updateThumbnail'));
         add_action('wp_ajax_standard_frontend_trash', array(self::class, 'trashPost'));
+        add_action('wp_ajax_standard_frontend_hide_card', array(self::class, 'hideCard'));
+        add_action('wp_ajax_standard_frontend_add_home_card', array(self::class, 'addHomeCard'));
+        add_action('wp_ajax_standard_frontend_remove_home_card', array(self::class, 'removeHomeCard'));
         add_filter('login_redirect', array(self::class, 'redirectAfterLogin'), 20, 3);
     }
 
@@ -29,6 +32,7 @@ final class FrontendEditor
         if (! self::canManageContent()) return;
         wp_enqueue_media();
         wp_enqueue_style('standard-frontend-editor', plugins_url('assets/frontend-editor.css', STANDARD_CORE_FILE), array(), STANDARD_CORE_VERSION);
+        wp_enqueue_style('standard-frontend-editor-home-cards', plugins_url('assets/frontend-editor-home-cards.css', STANDARD_CORE_FILE), array('standard-frontend-editor'), STANDARD_CORE_VERSION);
         wp_enqueue_script('standard-frontend-editor', plugins_url('assets/frontend-editor.js', STANDARD_CORE_FILE), array('jquery'), STANDARD_CORE_VERSION, true);
         wp_localize_script('standard-frontend-editor', 'standardFrontendEditor', array(
             'ajaxUrl' => admin_url('admin-ajax.php'),
@@ -45,7 +49,10 @@ final class FrontendEditor
                 'addSlide' => __('Agregar imagen al slider', 'standard-core'),
                 'manageSlides' => __('Administrar imágenes', 'standard-core'),
                 'delete' => __('Eliminar', 'standard-core'),
+                'hideCard' => __('Quitar recuadro', 'standard-core'),
+                'addCard' => __('Agregar tarjeta', 'standard-core'),
                 'confirmDelete' => __('¿Enviar este contenido a la papelera?', 'standard-core'),
+                'confirmHideCard' => __('¿Quitar este recuadro de la portada? La página vinculada no se eliminará.', 'standard-core'),
                 'selectImage' => __('Seleccionar imagen', 'standard-core'),
                 'useImage' => __('Usar esta imagen', 'standard-core'),
                 'saving' => __('Guardando…', 'standard-core'),
@@ -104,6 +111,53 @@ final class FrontendEditor
         wp_send_json_success();
     }
 
+    public static function hideCard(): void
+    {
+        check_ajax_referer('standard_frontend_manage', 'nonce');
+        if (! current_user_can('edit_theme_options')) wp_send_json_error(array('message' => __('No tienes permisos para modificar la portada.', 'standard-core')), 403);
+        $prefix = sanitize_key((string) ($_POST['option_prefix'] ?? ''));
+        if (! preg_match('/^accesos_directos_1_paginas_[0-3]_$/', $prefix)) wp_send_json_error(array('message' => __('El recuadro indicado no es válido.', 'standard-core')), 422);
+        $hidden = get_option('standard_hidden_home_cards', array());
+        if (! is_array($hidden)) $hidden = array();
+        if (! in_array($prefix, $hidden, true)) $hidden[] = $prefix;
+        update_option('standard_hidden_home_cards', array_values($hidden), false);
+        wp_send_json_success();
+    }
+
+    public static function addHomeCard(): void
+    {
+        check_ajax_referer('standard_frontend_manage', 'nonce');
+        if (! current_user_can('edit_pages')) wp_send_json_error(array('message' => __('No tienes permisos para crear páginas.', 'standard-core')), 403);
+        $section = self::homeCardSection();
+        $post_id = wp_insert_post(array('post_type' => 'page', 'post_status' => 'draft', 'post_title' => __('Nueva tarjeta', 'standard-core'), 'post_author' => get_current_user_id()), true);
+        if (is_wp_error($post_id)) wp_send_json_error(array('message' => $post_id->get_error_message()), 500);
+        $cards = get_option('standard_home_extra_cards', array());
+        if (! is_array($cards)) $cards = array();
+        $cards[$section] = isset($cards[$section]) && is_array($cards[$section]) ? array_map('absint', $cards[$section]) : array();
+        $cards[$section][] = (int) $post_id;
+        update_option('standard_home_extra_cards', $cards, false);
+        wp_send_json_success(array('editUrl' => get_edit_post_link($post_id, '')));
+    }
+
+    public static function removeHomeCard(): void
+    {
+        check_ajax_referer('standard_frontend_manage', 'nonce');
+        if (! current_user_can('edit_theme_options')) wp_send_json_error(array('message' => __('No tienes permisos para modificar la portada.', 'standard-core')), 403);
+        $section = self::homeCardSection();
+        $post_id = absint($_POST['post_id'] ?? 0);
+        $cards = get_option('standard_home_extra_cards', array());
+        if (! is_array($cards) || empty($cards[$section]) || ! is_array($cards[$section])) wp_send_json_error(array('message' => __('La tarjeta indicada no es válida.', 'standard-core')), 422);
+        $cards[$section] = array_values(array_filter(array_map('absint', $cards[$section]), static fn (int $id): bool => $id !== $post_id));
+        update_option('standard_home_extra_cards', $cards, false);
+        wp_send_json_success();
+    }
+
+    private static function homeCardSection(): string
+    {
+        $section = sanitize_key((string) ($_POST['section'] ?? ''));
+        if (! in_array($section, array('features', 'students'), true)) wp_send_json_error(array('message' => __('La sección indicada no es válida.', 'standard-core')), 422);
+        return $section;
+    }
     private static function contentGroups(): array
     {
         return array(

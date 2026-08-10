@@ -33,15 +33,24 @@
         controls.appendChild(edit);
         if (article.querySelector('img')) {
             var image = makeButton('standard-card-action--image', '▧ ' + config.labels.editImage);
-            image.addEventListener('click', function () { chooseImage(article, postId, image); }); controls.appendChild(image);
+            image.addEventListener('click', function (event) { event.preventDefault(); event.stopPropagation(); chooseImage(article, postId, image); }); controls.appendChild(image);
         }
         if (postType && config.typeLabels[postType]) {
             var add = document.createElement('a');
             add.className = 'standard-card-action standard-card-action--add'; add.href = config.newUrl + encodeURIComponent(postType);
             add.textContent = '＋ ' + config.labels.add + ' ' + config.typeLabels[postType]; controls.appendChild(add);
         }
-        var remove = makeButton('standard-card-action--delete', '× ' + config.labels.delete);
-        remove.addEventListener('click', function () { trash(article, postId, remove); }); controls.appendChild(remove);
+        var removalMode = article.getAttribute('data-standard-remove-mode');
+        var isCardRemoval = removalMode === 'card' || removalMode === 'extra-card';
+        var removeLabel = isCardRemoval ? config.labels.hideCard : config.labels.delete;
+        var remove = makeButton('standard-card-action--delete', '× ' + removeLabel);
+        remove.addEventListener('click', function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+            if (removalMode === 'extra-card') removeHomeCard(article, postId, remove);
+            else if (isCardRemoval) hideCard(article, remove);
+            else trash(article, postId, remove);
+        }); controls.appendChild(remove);
         article.insertBefore(controls, article.firstChild);
     }
     function chooseImage(article, postId, trigger) {
@@ -63,11 +72,36 @@
             .done(function (response) { if (!response.success) return showResponseError(response); article.remove(); })
             .fail(showAjaxError).always(function () { setBusy(trigger, '× ' + config.labels.delete, false); });
     }
+    function hideCard(article, trigger) {
+        if (!window.confirm(config.labels.confirmHideCard)) return;
+        setBusy(trigger, config.labels.saving, true);
+        $.post(config.ajaxUrl, {
+            action: 'standard_frontend_hide_card', nonce: config.nonce,
+            option_prefix: article.getAttribute('data-standard-option-prefix') || ''
+        }).done(function (response) {
+            if (!response.success) return showResponseError(response);
+            article.remove();
+        }).fail(showAjaxError).always(function () { setBusy(trigger, '× ' + config.labels.hideCard, false); });
+    }
     function setBusy(button, label, busy) { button.disabled = busy; button.textContent = label; }
+    function removeHomeCard(article, postId, trigger) {
+        if (!window.confirm(config.labels.confirmHideCard)) return;
+        setBusy(trigger, config.labels.saving, true);
+        $.post(config.ajaxUrl, { action: 'standard_frontend_remove_home_card', nonce: config.nonce, post_id: postId, section: article.getAttribute('data-standard-home-section') || '' })
+            .done(function (response) { if (!response.success) return showResponseError(response); article.remove(); })
+            .fail(showAjaxError).always(function () { setBusy(trigger, '× ' + config.labels.hideCard, false); });
+    }
+    function addHomeCard(trigger) {
+        setBusy(trigger, config.labels.saving, true);
+        $.post(config.ajaxUrl, { action: 'standard_frontend_add_home_card', nonce: config.nonce, section: trigger.getAttribute('data-standard-add-home-card') || '' })
+            .done(function (response) { if (!response.success) return showResponseError(response); window.location.href = response.data.editUrl; })
+            .fail(showAjaxError).always(function () { setBusy(trigger, '+ ' + config.labels.addCard, false); });
+    }
     function showResponseError(response) { window.alert((response.data && response.data.message) || config.labels.error); }
     function showAjaxError(xhr) { var message = xhr.responseJSON && xhr.responseJSON.data && xhr.responseJSON.data.message; window.alert(message || config.labels.error); }
 
     document.querySelectorAll('article[id^="post-"], [data-standard-post-id]').forEach(addControls);
+    document.querySelectorAll('[data-standard-add-home-card]').forEach(function (button) { button.addEventListener('click', function () { addHomeCard(button); }); });
     function addSliderControls(slider) {
         if (slider.querySelector(':scope > .standard-slider-actions')) return;
         slider.classList.add('standard-editable-slider');
